@@ -1,0 +1,6 @@
+{
+  "name": "AuraHabit",
+  "description": "Offline-first habit reminder app engineered for OnePlus Nord CE 4 5G with Fluid Cloud Live Alerts, cutout Dynamic Pill, Quick Settings tiles, and OLED glass UI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">AuraHabit</string>
+    <string name="tile_quick_log_label">Log Habit</string>
+    <string name="tile_reminders_label">AuraHabit</string>
+    <string name="tile_instant_break_label">Eye Rest</string>
+    <string name="widget_compact_desc">Compact progress ring and next habit countdown.</string>
+    <string name="widget_dashboard_desc">Interactive habit dashboard with 1-tap check-off and +1 counter.</string>
+    <string name="overlay_notification_channel">Dynamic Pill Overlay</string>
+    <string name="file_provider_desc">AuraHabit synthesized notification chimes</string>
+</resources>

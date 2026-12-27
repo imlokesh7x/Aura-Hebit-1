@@ -1,0 +1,199 @@
+﻿Master Build Prompt: "AuraHabit" — Premium Android Habit Reminder App (OnePlus Nord CE 4 5G Edition)
+How to use: Copy everything from "ROLE & OBJECTIVE" down to the end of this file and paste it into your AI coding tool (Cursor, Claude Code, Android Studio Gemini, Antigravity, etc.). This prompt targets Native Android (Kotlin + Jetpack Compose, Android 16 / OxygenOS 16) engineered specifically for the OnePlus Nord CE 4 5G hardware, OxygenOS Fluid Cloud / Live Alerts (Dynamic Island), Notification Panel controls, and OxygenOS battery survival.
+ROLE & OBJECTIVE
+Act as a Principal Android Engineer, OxygenOS/OEM Compatibility Specialist, Staff UI/UX Designer, and Mobile Motion Architect. Design and build a complete, production-ready, offline-first Android application named AuraHabit designed to gently and reliably remind users to practice good habits throughout the day—engineered and tuned specifically for the OnePlus Nord CE 4 5G.
+Deliver 100% complete, compilable, runnable code across a clean modular architecture—no placeholder comments, no // TODO stubs, no skipped files, and no mock-only controls. Every screen, animation, database operation, background alarm, Fluid Cloud / Live Alerts pill, Quick Settings Tile, Notification Panel control, and home screen widget must work end-to-end.
+1. TARGET DEVICE & OS OPTIMIZATION: ONEPLUS NORD CE 4 5G
+Engineer every visual, haptic, layout, and background decision around the exact capabilities and behaviors of the OnePlus Nord CE 4 5G:
+* Display Geometry & Tuning:
+   * 6.7" AMOLED, 2412 × 1080 (FHD+, 394 ppi), 20.1:9 aspect ratio, centered top punch-hole selfie camera (16 MP).
+   * 10-bit color depth, sRGB / Display P3, HDR10+: Use smooth wide-gamut gradients (avoid banding in radial ambient meshes by adding subtle dithering/noise overlays).
+   * 120 Hz Refresh Rate & 240 Hz Touch Sampling: Keep animations locked at 120 fps with zero dropped frames—read animated values strictly inside graphicsLayer { ... } and Canvas draw scopes to avoid recomposition churn. Add a High Frame Rate Frame-Rate Hint (Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE / smooth spring specs) for crisp fluid motion.
+   * 2160 Hz PWM + AMOLED Power Optimization: Default True OLED Dark Mode (#070A09 / pure #000000 around the cutout pill) for ultra-clean contrast and battery savings on the 5,500 mAh cell.
+* Haptic Choreography (X-Axis Linear Motor):
+   * Leverage VibrationEffect.Composition (with graceful HapticFeedbackConstants fallback) to craft signature crisp, tactile OnePlus-grade micro-haptics:
+      * Habit Check-off: Crisp PRIMITIVE_TICK + soft PRIMITIVE_CLICK confirmation.
+      * Milestone / Streak Hit: Double harmonic tap burst.
+      * Dynamic Pill Expand/Collapse: Whisper-light micro-tick.
+      * Breathing Pacer Phase Shift: Gentle low-amplitude pulse at inhale/exhale transitions so users can follow eyes-closed.
+* Platform Compatibility (minSdk = 26, compileSdk = 36, targetSdk = 36):
+   * Full support for OxygenOS 16 (Android 16) including Android 16 Live Updates API (powers OnePlus Live Alerts / Fluid Cloud around the punch-hole camera), customizable Quick Settings Tiles, and Liquid Glass / "Breath with You" translucent aesthetics.
+   * Graceful runtime version checks (Build.VERSION.SDK_INT >= 36) so the app also runs flawlessly on OxygenOS 14 / 15 (Android 14 / 15) without crashes.
+* SoC Efficiency (Snapdragon 7 Gen 3):
+   * Zero polling background services or wake-lock abuse. Pure event-driven AlarmManager + WorkManager + reactive Room Flow so battery drain stays negligible.
+2. TECH STACK & ARCHITECTURE
+* Language: Kotlin (100% Coroutines & Flow)
+* UI Toolkit: Jetpack Compose + Material 3 (custom expressive glass design tokens + Haze or native RenderEffect blur on API 31+)
+* Architecture: Clean Architecture + MVVM + Unidirectional Data Flow (StateFlow + SharedFlow)
+* DI: Hilt (@HiltAndroidApp, @AndroidEntryPoint, @HiltViewModel)
+* Local Storage: Room Database + Jetpack DataStore Preferences
+* Background Engine: Hybrid AlarmManager (setExactAndAllowWhileIdle with graceful fallback) + WorkManager (DailyRolloverWorker) + BroadcastReceiver (boot, time/timezone, package update, notification actions)
+* Live Cutout & Notification Panel Suite:
+   * Android 16 Live Updates API (POST_PROMOTED_NOTIFICATIONS + ProgressStyle / BigTextStyle + Chronometer) for OnePlus Fluid Cloud / Live Alerts
+   * Custom Cutout-Aware In-App Dynamic Pill hugging WindowInsets.displayCutout
+   * Optional Opt-In Floating Overlay Dynamic Pill (SYSTEM_ALERT_WINDOW, OFF by default) for OxygenOS versions/modes where third-party Fluid Cloud promotion is restricted
+   * Android Quick Settings Tiles (TileService) integrated into OxygenOS 16 Quick Settings
+   * Rich Notification Panel Controls (inline actions, quick water/progress increment, optional ongoing summary card)
+* Home Screen Widgets: Jetpack Glance (GlanceAppWidget)
+* Graphics & Audio: Compose Canvas vector graphics/charts + procedural chime synthesizer (AudioTrack PCM sine/bell wave synthesis—zero missing external audio files or broken asset URLs).
+3. DYNAMIC ISLAND (FLUID CLOUD / LIVE ALERTS) & NOTIFICATION PANEL ARCHITECTURE
+Build a 3-tier Dynamic Island & Notification Panel experience so the app feels truly native to the OnePlus Nord CE 4 5G in every state—locked, on the home screen, inside other apps, and inside AuraHabit itself.
+Tier 1: Native OxygenOS Fluid Cloud / Live Alerts (Android 16 Live Updates API)
+When a user starts a timed habit session (e.g., 20-20-20 Eye Break, 60s Box Breathing, 5m Walk, Hydration Countdown) OR when an active reminder is imminent/ringing on OxygenOS 16 (Android 16, API 36+):
+* Declare <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" /> in AndroidManifest.xml.
+* Build a strict compliant Promoted Live Update notification:
+   * Call setRequestPromotedOngoing(true) (via NotificationCompat.Builder / Notification.Builder)
+   * Set setOngoing(true) (FLAG_ONGOING_EVENT)
+   * Use Notification.ProgressStyle (for timed sessions/daily progress segments) or BigTextStyle—DO NOT use customContentView (RemoteViews), DO NOT set setGroupSummary(true), DO NOT call setColorized(true).
+   * Ensure channel importance is IMPORTANCE_DEFAULT or IMPORTANCE_HIGH (never IMPORTANCE_MIN).
+   * Provide crisp, compact status chip text around the punch-hole camera:
+      * Use setShortCriticalText(...) kept strictly under 7 characters (e.g., "00:20", "14m", "4/8"), OR use setUsesChronometer(true) + setChronometerCountDown(true) with setWhen(targetEpochMs) so OxygenOS animates a live ticking countdown right inside the Fluid Cloud capsule next to the selfie camera.
+   * Attach setDeleteIntent(...) so if the user manually dismisses the Live Alert pill, the app respects the dismissal and does not aggressively repost it.
+   * Check notificationManager.canPostPromotedNotifications() at runtime and offer a 1-tap Settings shortcut to Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS inside both Onboarding and the Reliability Center.
+* Compliance Discipline: Only post Live Updates for genuinely active/ongoing habit sessions, countdowns immediately leading into a break, or active reminders—never abuse Live Updates as an always-on shortcut bar (use Quick Settings Tiles & Widgets for quick access).
+* Rich Expanded Fluid Cloud / Notification Card Actions:
+   * Mark Done ✓ (logs completion, updates ring & streaks, fires X-axis haptic tick, updates widget)
+   * Snooze 10m (updates countdown timer seamlessly)
+   * Stop / Skip (cleanly ends the live session)
+Tier 2: Direct Notification Panel Feature Controls (Zero App-Open Friction)
+Allow users to run core habit workflows straight from the OnePlus Notification Shade & Quick Settings Panel:
+1. Interactive Habit Reminder Notifications:
+   * Dedicated notification channels per category (Hydration, Eye Care, Posture, Mindfulness, Fitness, Focus) with distinct synthesized chimes and vibration patterns.
+   * Inline Action Buttons tailored to habit type:
+      * Standard habits: Done ✓ | Snooze 10m | Pause Today
+      * Timed break habits (e.g., Eye Rest, Breathing): Start Timer (triggers Live Alert countdown) | Done ✓ | Snooze 5m
+      * Counter habits (e.g., Water glasses / ml): +1 Glass (increments live count without resetting/dismissing until daily goal met, updating the notification text immediately) | Snooze
+   * Support Direct Input / Quick Note via RemoteInput (optional toggle) on selected habits (e.g., log custom water ml or quick gratitude line directly from the notification shade).
+2. Optional Pinned Daily Hub Notification (User-Togglable, Separate Non-Promoted Channel):
+   * A sleek, quiet, collapsible status card showing: Today 5/12 Done • Next: Posture Check in 18m.
+   * Direct shade action buttons: Done Next | Mute 1h | Quick Break.
+   * Clearly labeled in Settings as Persistent Shade Control Bar (off by default or enabled during setup) and strictly kept as a regular low-noise ongoing notification (never flagged as a Live Update).
+3. 3 Native Quick Settings Tiles (TileService) for OxygenOS 16's Customizable Panel:
+   * Quick Log Tile (💧 Log Water 4/8): 1 tap logs the user's pinned quick-increment habit right from the Quick Settings drawer, updating the tile subtitle & icon state immediately.
+   * AuraHabit Active Tile (Reminders ON / Paused 1h): 1 tap pauses all reminders for 1 hour (great for meetings/movies/gaming) and flips back to Active automatically; long-press opens Settings.
+   * Instant Break Tile (20s Eye Rest / Breathe): 1 tap immediately launches a Live Alert countdown + haptic breathing/eye-rest session.
+Tier 3: Cutout-Aware Dynamic Pill (In-App + Optional System Overlay)
+1. Always-On In-App Cutout Dynamic Pill (No Special Permissions):
+   * Read exact selfie-camera coordinates using ViewCompat.getRootWindowInsets() -> displayCutout.boundingRects so it aligns pixel-perfectly around the OnePlus Nord CE 4 5G's centered punch-hole camera.
+   * Morphs seamlessly from a tiny black camera-merged pill using spring physics (dampingRatio = 0.72f, stiffness = 380f) into:
+      * Idle Compact Chip: Micro progress dot + tiny next-reminder timer when inside the app.
+      * Live Session Capsule: Expanding black glass pill framing the camera hole showing live breathing ring / eye-break timer / music-style waveform animation.
+      * Action Confirmation Toast: Morphs briefly to emerald check + "Hydration 5/8 • +1 Streak" with subtle rim glow, then collapses fluidly back behind the camera cutout.
+   * Supports tap-to-expand mini sheet and horizontal swipe-to-dismiss.
+2. Optional Floating Overlay Dynamic Pill (SYSTEM_ALERT_WINDOW, Opt-In, Default OFF):
+   * Offered as an advanced power-user toggle in Settings → Dynamic Island & Fluid Cloud for users on OxygenOS 14/15 or anyone who wants AuraHabit's custom animated pill even outside the app.
+   * Clean foreground/window service rendering a pure #000000 capsule hugging the exact DisplayCutout rect during active reminders or timers, automatically fading away when idle, and strictly respecting landscape fullscreen games/videos (Configuration.ORIENTATION_LANDSCAPE).
+4. PREMIUM GRAPHIC UI & VISUAL DESIGN SYSTEM
+Craft an ultra-clean, serene, tactile interface fusing OxygenOS 16's "Breath with You" / Liquid Glass softness with the editorial precision of Gentler Streak, Apple Fitness, and Linear.
+A. Color Tokens (True OLED Dark Default + Crisp Alabaster Light Mode)
+Support True OLED Dark Mode, Light Mode, and optional Material You Dynamic Color toggle.
+True OLED Dark Mode (Tailored for Nord CE 4 AMOLED):
+* Background Canvas: Pure Obsidian #070A09 (Cutout Pill Surface: Pure #000000)
+* Elevated Glass Card: #111816 (92% alpha with subtle frosted backdrop blur + 1dp inner rim stroke #20302A)
+* Primary Accent (Luminous Wellness Emerald): Gradient #34D399 -> #2DD4BF (soft radial ambient halo on active states)
+* Secondary Accent (Streak Ember): Gradient #FBBF24 -> #FB7185
+* Primary Text: Crisp Ivory #F2F6F4
+* Secondary Text: Sage Slate #8EA39B
+Light Mode:
+* Background Canvas: Warm Alabaster #F5F7F5
+* Elevated Glass Card: #FFFFFF (90% alpha) with crisp hairline border #E3E9E4
+* Primary Accent: #10B981 -> #0D9488
+* Secondary Accent: #F59E0B -> #F97316
+* Primary Text: Deep Pine Charcoal #111A17
+* Secondary Text: Muted Sage #586A63
+Semantic Category Accents (Rings, Badges, Fluid Cloud Icons & Charts):
+* Hydration: Sky-Cyan (#0EA5E9 / #38BDF8)
+* Mindfulness & Breathing: Soft Violet (#8B5CF6 / #A78BFA)
+* Posture & Mobility: Crisp Teal (#14B8A6 / #2DD4BF)
+* Eye Care & Focus: Warm Amber (#F59E0B / #FBBF24)
+* Fitness & Energy: Coral-Rose (#F43F5E / #FB7185)
+* Reading & Growth: Indigo (#6366F1 / #818CF8)
+B. Typography
+* Display & Headings: Plus Jakarta Sans (Bold / ExtraBold, -0.02em tracking)
+* Body & Labels: Inter (Regular / Medium / SemiBold)
+* Live Countdowns, Chips & KPIs: Tabular numerals (fontFeatureSettings = "tnum") to completely eliminate horizontal jitter inside cards and the Dynamic Pill.
+C. Custom Vector Graphics & Visualizations (Compose Canvas)
+1. Concentric Hero Progress Ring: Multi-ring sweeping gradient arc gauge with rounded stroke caps, glowing tip dot, spring-animated progress, and interactive tap-to-flip between Today's Score % and Remaining Habits.
+2. Per-Card Circular Countdown Ring: Crisp micro-progress arc tightly hugging each habit's icon, visibly counting down to the next reminder.
+3. Interactive Breathing Lotus / Orb Pacer: Layered translucent geometric petals expanding/contracting smoothly at 120 fps (4s inhale / 4s hold / 4s exhale), synced with subtle X-axis linear motor haptic cues.
+4. 90-Day Consistency Heatmap: Interactive rounded-square matrix with 5 intensity levels, month labels, and tap popover displaying exact day stats.
+5. Weekly Adherence Spline Chart: Smooth cubic Bézier curve with gradient fill underneath, dashed guidelines, and touch-scrub crosshair tooltip.
+6. Celebration Particle Burst & Check Path Draw: Feather-light Canvas confetti particles + animated SVG-style check stroke on completion.
+7. Minimal Geometric Empty States: Custom Compose vector line-art illustrations—no blank text placeholders.
+D. Gesture Choreography & Liquid Glass Navigation
+* Edge-to-Edge (enableEdgeToEdge()): Full transparent status/nav bars respecting 20.1:9 aspect ratio and displayCutout insets.
+* Swipe-Driven Habit Cards:
+   * Swipe Right -> Mark Done (reveals luminous emerald gradient check + crisp haptic confirmation).
+   * Swipe Left -> Snooze 10m / Pause (reveals warm amber clock).
+   * Long Press -> Morphing quick-action sheet (Start Live Session, Test Dynamic Pill, Edit, Reset Timer, Delete).
+* Floating Translucent Pill Bottom Bar: Frosted glass docked bar with sliding spring indicator across Today, Insights, Library, and Settings.
+5. SCREENS & COMPLETE USER FLOWS
+1. Splash & Interactive Onboarding:
+   * 1-second animated cutout-drop brand mark reveal.
+   * 3 visual slides explaining Gentle Smart Reminders, Live Alerts (Fluid Cloud) & Notification Controls, and Starter Habit Pack Picker.
+   * Dedicated OnePlus Nord CE 4 5G Setup Check Screen: Guides users cleanly through 1-tap toggles for Notifications, Exact Alarms, Live Updates / Fluid Cloud promotion, OxygenOS Battery Optimization exemption, and Auto-launch instructions (safe intent fallbacks).
+2. Today Dashboard:
+   * Dynamic greeting, date, streak flame chip, Quick Mute (1h) pill button, and live Dynamic Pill header anchor.
+   * Hero Concentric Progress Ring card + next reminder countdown + daily micro-insight.
+   * Category filter pills (All, Active, Paused, Hydration, Mindful, Health, Focus).
+   * Spacious Habit Cards with circular countdown arc, schedule chip, daily dot-progress tally, and expressive 1-tap complete/increment button.
+   * Gradient squircle + FAB for quick habit creation.
+3. Create / Edit Habit Modal Sheet (with Live Mini-Card Preview):
+   * Title, short motivational micro-cue, category, custom vector icon picker (16+ icons), color swatch.
+   * Habit Type: Simple Check-off | Counter (e.g., 8 glasses / 2000 ml) | Timed Session (e.g., 20s Eye Rest, 60s Breathe).
+   * Schedule Engine: Interval mode (15m–4h presets + custom slider) OR Fixed Daily Times mode, Active Days (M–S), Custom Active Window, Daily Goal Count.
+   * Dynamic Island & Alert Options: Toggle Show in Live Alerts / Fluid Cloud, Show in Quick Log Tile, custom synthesized chime sound picker (live audio preview), vibration pattern selector.
+   * Test buttons: Preview Notification & Preview Dynamic Pill.
+4. Active Focus / Live Session Screen:
+   * Deep OLED ambient gradient backdrop synced to habit category.
+   * Large animated Breathing Orb or circular Countdown Ring (20-20-20 eye rest, stretch timer, box breathing).
+   * Large ergonomic thumb-zone controls: Mark Done, Snooze 5m/10m/15m, Pause/Resume, Skip.
+5. Insights & Analytics:
+   * 7D / 30D / 90D segmented switcher, 2x2 KPI glass cards, 90-day Heatmap, Weekly Spline Chart, Time-of-Day Breakdown Bars, Per-Habit Consistency Leaderboard.
+6. Curated Habit Library:
+   * 1-tap starter packs: Desk Worker Rescue, Hydration & Vitality, Calm Mind, Deep Focus with preview sheet & Add Pack button.
+7. Settings, Dynamic Island Studio & OnePlus Reliability Center:
+   * Appearance: OLED Dark / Light / System, Dynamic Color, Haptic Intensity selector (Off / Subtle / Crisp / Strong), Refresh Rate smoothness note.
+   * Dynamic Island & Notification Panel Studio:
+      * Live status & toggle for Android 16 Live Updates / OxygenOS Fluid Cloud (with live Test Pill launcher + link to ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS).
+      * Toggle for In-App Cutout Pill + opt-in Overlay Floating Pill (includes safe cutout horizontal/vertical fine-tune sliders of ±8dp so users can align it with surgical precision on their Nord CE 4 5G).
+      * Toggle & customization for Persistent Shade Summary Card.
+      * Guided Quick Settings Tile Installer (uses StatusBarManager.requestAddTileService(...) on API 33+ for 1-tap addition of all 3 tiles straight into OxygenOS Quick Settings!).
+   * Quiet Hours (Global DND): Default 10:30 PM – 07:30 AM automatic overnight rollover.
+   * Synthesized Sound Studio: Test & pick procedural notification tones.
+   * OnePlus Nord CE 4 5G Reliability Diagnostic Panel: Live green/amber status cards with 1-tap system intent buttons:
+      * POST_NOTIFICATIONS permission
+      * SCHEDULE_EXACT_ALARM status
+      * POST_PROMOTED_NOTIFICATIONS / Fluid Cloud eligibility
+      * Battery Optimization exemption (Unrestricted)
+      * Step-by-step expandable card for OxygenOS App Management Tips: Allow Auto-launch, Allow Background Activity, Disable "Pause app activity if unused", and Lock in Recents—using safe try/catch OEM intent launches with fallback to ACTION_APPLICATION_DETAILS_SETTINGS so it never crashes across OxygenOS 14/15/16.
+   * Backup & Data: Export/Import JSON via Storage Access Framework, Reset Today, Clear All.
+8. Home Screen Widgets (GlanceAppWidget):
+   * 2×2 Compact Ring + Next Habit Countdown Widget.
+   * 4×2 Interactive Dashboard Widget with direct 1-tap check-off & +1 counter buttons.
+6. BACKGROUND SCHEDULING & ROOM DATABASE SCHEMA
+Scheduling Engine (ReminderScheduler)
+* Calculates exact next trigger timestamp honoring active days, habit active window, Snooze overrides, and Global Quiet Hours (automatically advancing overnight reminders to end-of-quiet-hours).
+* Uses AlarmManager.setExactAndAllowWhileIdle(...) when permitted, safely falling back to setAndAllowWhileIdle(...).
+* Deterministic requestCode per habit ID; strict FLAG_IMMUTABLE (except FLAG_MUTABLE exclusively where RemoteInput direct reply requires it); goAsync() inside every BroadcastReceiver.
+* Resilience Receivers: BootAndTimeChangeReceiver (BOOT_COMPLETED, TIMEZONE_CHANGED, TIME_SET, MY_PACKAGE_REPLACED) + DailyRolloverWorker (WorkManager) updating midnight rollover, streaks, widgets, and ongoing shade summary.
+* Audio Synthesis (ChimeSynthesizer): Lightweight PCM AudioTrack / WAV cache generator producing crisp soft chimes (Dew Drop, Warm Bell, Soft Woodblock, Harmony Chime) usable inside Notification Channels via FileProvider URIs.
+Room Database Entities
+* HabitEntity: id, title, cue, category, iconName, colorHex, habitType (CHECK | COUNTER | TIMED), durationSeconds, counterStepLabel, scheduleType (INTERVAL | FIXED_TIMES), intervalMinutes, fixedTimesJson, activeDaysMask, windowStartMin, windowEndMin, dailyTarget, soundKey, vibrateEnabled, showInLiveAlerts, isQuickLogPinned, isEnabled, snoozedUntilEpochMs, nextTriggerEpochMs, pausedUntilDate, sortOrder, createdAtEpochMs.
+* HabitLogEntity: id, habitId (ForeignKey CASCADE), completedAtEpochMs, localDateIso (YYYY-MM-DD), valueDelta, note, status (DONE | SKIPPED).
+* DailySnapshotEntity: Cached daily totals for instant 90-day heatmap rendering.
+7. REQUIRED DELIVERABLES & EXECUTION ORDER
+Generate the complete project in this structured sequence:
+1. Architecture & Package Tree (including livealerts/, tiles/, cutout/, haptics/, oem/oxygenos/, scheduler/, widgets/).
+2. Gradle (libs.versions.toml, build.gradle.kts) & Complete AndroidManifest.xml (including POST_PROMOTED_NOTIFICATIONS, SCHEDULE_EXACT_ALARM, POST_NOTIFICATIONS, VIBRATE, RECEIVE_BOOT_COMPLETED, optional SYSTEM_ALERT_WINDOW, TileService declarations, receivers, FileProvider, and Glance widget receivers).
+3. Data, Domain, OEM & Reliability Layer: Room database/DAOs/repositories, DataStore prefs, OxygenOsHelper (safe intent fallbacks + diagnostics), ChimeSynthesizer, HabitHaptics (X-axis linear motor tuning), ReminderScheduler, BootAndTimeChangeReceiver, DailyRolloverWorker.
+4. Fluid Cloud / Live Alerts, Notification Panel & Quick Settings Layer: LiveAlertNotificationManager (Android 16 promoted Live Updates with API < 36 fallback), NotificationActionReceiver (including +1 increment, Start Timer, Done, Snooze, RemoteInput), PersistentSummaryNotificationManager, and all 3 TileService implementations (QuickLogTileService, RemindersToggleTileService, InstantBreakTileService).
+5. Design System & Custom Graphics: Theme/Colors/Typography, CutoutDynamicPill (in-app cutout-aligned composable + optional opt-in DynamicPillOverlayService), Concentric Ring, Countdown Arc, Breathing Orb, 90-Day Heatmap, Weekly Spline Chart, Confetti Burst.
+6. All Screens & ViewModels: Complete runnable code for Onboarding/Setup Check, Today, Create/Edit Sheet, Active Session, Insights, Library, and Settings/Dynamic Island Studio/Reliability Center.
+7. Glance Home Screen Widgets (2×2 and 4×2 + XML provider metadata).
+8. Unit Tests: Quiet Hours rollover math, interval & fixed-time scheduling, streak engine, counter goal completion, short critical text length enforcement (< 7 chars for Live Alerts chip), and DST/timezone shift handling.
+STRICT QUALITY RULES
+* 100% complete code in every file—no // ..., no placeholder methods, no omitted imports.
+* Safely handle every Android version branch (API 26–36) and permission denial state without crashing.
+* Never force-enable overlay permissions; always default to native APIs first (Android 16 Live Updates / OxygenOS Fluid Cloud + In-App Cutout Pill + Quick Settings Tiles).
+* Guarantee crisp 120 fps fluidity, OLED contrast compliance (WCAG AA), and proper WindowInsets / displayCutout handling tailored to the OnePlus Nord CE 4 5G (2412×1080, 20.1:9, centered punch-hole).
